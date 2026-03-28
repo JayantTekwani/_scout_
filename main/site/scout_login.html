@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SCOUT Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-1: #0f172a;
+  --bg-2: #111c33;
+  --bg-3: #0f172a;
+  --accent: #38bdf8;
+  --text: #ffffff;
+  --muted: #94a3b8;
+  --panel: rgba(255,255,255,0.10);
+  --panel-strong: rgba(255,255,255,0.10);
+  --border: rgba(148,163,184,0.18);
+  --cta: #1e293b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'Sora', sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 8% 8%, rgba(56,189,248,0.14), transparent 34%),
+    radial-gradient(circle at 90% 12%, rgba(255,255,255,0.05), transparent 30%),
+    radial-gradient(circle at 52% 90%, rgba(56,189,248,0.06), transparent 36%),
+    linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+  cursor: none;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148,163,184,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+  opacity: 0.22;
+}
+#starfield {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.shell {
+  position: relative;
+  z-index: 2;
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.corner-brand {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  color: #f8fafc;
+  text-decoration: none;
+  font-family: 'Montserrat', 'Inter', 'Roboto', sans-serif;
+  line-height: 1;
+}
+.corner-brand .dell-mark,
+.corner-brand .scout-mark {
+  display: inline-flex;
+  align-items: center;
+  color: #f8fafc;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.corner-brand .dell-mark {
+  gap: 0.04rem;
+  padding-right: 6px;
+}
+.corner-brand .dell-logo {
+  display: none;
+}
+.corner-brand .brand-divider {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  color: rgba(248,250,252,0.5);
+  font-family: 'Montserrat', 'Inter', 'Roboto', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 300;
+  padding: 0 6px;
+}
+.corner-brand .scout-mark {
+  font-size: 1.45rem;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  padding-left: 6px;
+}
+.corner-brand .dell-letter {
+  display: inline-block;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.corner-brand .dell-e {
+  position: relative;
+  width: 1.28rem;
+  height: 1.3rem;
+  margin: 0 0.02rem 0 0.01rem;
+  transform: rotate(-40deg);
+  transform-origin: center;
+}
+.corner-brand .dell-e span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 0.17rem;
+  background: #f8fafc;
+  border-radius: 999px;
+}
+.corner-brand .dell-e span:nth-child(1) { top: 0.2rem; }
+.corner-brand .dell-e span:nth-child(2) { top: 0.56rem; }
+.corner-brand .dell-e span:nth-child(3) { top: 0.92rem; }
+.cursor {
+  width: 10px; height: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  transition: transform 0.1s ease;
+  box-shadow: 0 0 12px rgba(56,189,248,0.34), 0 0 24px rgba(56,189,248,0.2);
+  mix-blend-mode: screen;
+}
+.cursor-ring {
+  width: 34px; height: 34px;
+  border: 1px solid rgba(56,189,248,0.4);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9998;
+  transition: transform 0.18s ease, width 0.2s, height 0.2s, opacity 0.2s;
+}
+body:hover .cursor { transform: scale(1); }
+a:hover ~ .cursor, button:hover ~ .cursor { transform: scale(2); }
+.corner-brand .dell-letter.l {
+  margin-left: -0.01rem;
+}
+.card {
+  width: min(720px, 95vw);
+  background: linear-gradient(165deg, rgba(255,255,255,0.10), var(--panel-strong));
+  border: 1px solid var(--border);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 22px;
+  padding: 30px;
+  box-shadow: 0 24px 64px rgba(2,6,23,0.38);
+  position: relative;
+  overflow: hidden;
+  animation: card-rise 700ms ease both;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(56,189,248,0.45), transparent);
+}
+.card::after {
+  content: "";
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  right: -130px;
+  top: -130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56,189,248,0.12), rgba(56,189,248,0));
+  pointer-events: none;
+}
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(12px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid rgba(148,163,184,0.18);
+  background: rgba(255,255,255,0.10);
+  box-shadow: 0 12px 28px rgba(2,6,23,0.14);
+}
+.brand-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(56,189,248,0.35);
+}
+.title {
+  margin-top: 12px;
+  font-size: clamp(2rem, 5.5vw, 3rem);
+  font-weight: 800;
+  font-family: 'Sora', sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1.03;
+  color: var(--text);
+}
+.sub {
+  margin-top: 10px;
+  color: var(--muted);
+  line-height: 1.8;
+  max-width: 62ch;
+}
+.stack {
+  margin-top: 18px;
+  display: grid;
+  gap: 11px;
+  padding: 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(148,163,184,0.18);
+  background: rgba(255,255,255,0.06);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+}
+.hidden { display: none !important; }
+.input, .btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(148,163,184,0.22);
+  background: var(--panel);
+  color: var(--text);
+  padding: 11px 13px;
+  font-size: 0.95rem;
+  outline: none;
+  transition: all 700ms ease-in-out;
+}
+.input:focus {
+  border-color: rgba(56,189,248,0.55);
+  box-shadow: 0 0 0 3px rgba(56,189,248,0.12);
+}
+.btn {
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.btn-google { background: rgba(255,255,255,0.10); }
+.btn-ms { background: rgba(255,255,255,0.10); }
+.btn-email { background: rgba(255,255,255,0.10); }
+.btn-guest { background: rgba(255,255,255,0.10); }
+.btn-primary { background: var(--cta); color: #f8fafc; }
+.btn-secondary { background: rgba(255,255,255,0.10); }
+.btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(56,189,248,0.34);
+  box-shadow: 0 14px 30px rgba(2,6,23,0.28);
+}
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.66rem;
+  color: #cbd5e1;
+  border: 1px solid rgba(148,163,184,0.18);
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: rgba(15,23,42,0.35);
+}
+.badge.on {
+  border-color: rgba(56,189,248,0.36);
+  color: var(--text);
+  background: rgba(56,189,248,0.14);
+}
+.status {
+  margin-top: 10px;
+  min-height: 18px;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+}
+.note {
+  margin-top: 12px;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+.step-title {
+  margin-top: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  .row { grid-template-columns: 1fr; }
+  .corner-brand { top: 12px; left: 12px; padding: 7px 10px; }
+}
+</style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<a href="index.html" class="corner-brand" aria-label="Go to home screen">
+  <span class="dell-mark" aria-label="DELL">
+    <span class="dell-letter">D</span>
+    <span class="dell-e" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span class="dell-letter l">L</span>
+    <span class="dell-letter l">L</span>
+  </span>
+  <span class="brand-divider">|</span>
+  <span class="scout-mark">SCOUT</span>
+</a>
+<div class="shell">
+  <section class="card">
+    <div class="brand-pill"><span class="brand-dot"></span>SCOUT Access</div>
+    <h1 class="title">Organization Login</h1>
+    <p class="sub">Connect your organization identity, create your SCOUT account, and optionally link Microsoft Teams before entering the workspace.</p>
+
+    <div id="providerStep" class="stack">
+      <div class="step-title">Step 1 · Verify Identity</div>
+      <input id="orgEmail" class="input" type="email" placeholder="Work email (e.g. you@company.com)" />
+      <button id="googleBtn" class="btn btn-google">Continue with Google Workspace</button>
+      <button id="microsoftBtn" class="btn btn-ms">Continue with Microsoft Teams</button>
+      <button id="emailBtn" class="btn btn-email">Continue with Work Email</button>
+      <button id="guestBtn" class="btn btn-guest">Continue as Guest</button>
+    </div>
+
+    <div id="accountStep" class="stack hidden">
+      <div class="step-title">Step 2 · Create SCOUT Account</div>
+      <div class="row">
+        <input id="fullName" class="input" type="text" placeholder="Full name" />
+        <input id="orgName" class="input" type="text" placeholder="Organization name" />
+      </div>
+      <div class="row">
+        <input id="accountEmail" class="input" type="email" placeholder="Work email" />
+        <input id="role" class="input" type="text" placeholder="Role (e.g. Engineer)" />
+      </div>
+      <button id="createAccountBtn" class="btn btn-primary">Create Account</button>
+    </div>
+
+    <div id="linkStep" class="stack hidden">
+      <div class="step-title">Step 3 · Link Organization Apps</div>
+      <button id="linkTeamsBtn" class="btn btn-ms">Link Microsoft Teams</button>
+      <button id="finishBtn" class="btn btn-primary">Finish and Open Workspace</button>
+      <button id="backBtn" class="btn btn-secondary">Back to Account Setup</button>
+      <div class="badges">
+        <span id="googleBadge" class="badge">Google: Not linked</span>
+        <span id="msBadge" class="badge">Teams: Not linked</span>
+        <span id="emailBadge" class="badge">Email: Not linked</span>
+        <span id="guestBadge" class="badge">Guest: Not active</span>
+      </div>
+    </div>
+
+    <div id="loginStatus" class="status"></div>
+  </section>
+</div>
+
+<script>
+const NEXT = new URLSearchParams(window.location.search).get('next') || 'scout_workspace.html';
+const API_BASE_RAW = window.SCOUT_API_BASE || 'http://localhost:8008';
+const API_BASE = API_BASE_RAW.endsWith('/') ? API_BASE_RAW.slice(0, -1) : API_BASE_RAW;
+const GOOGLE_SSO_URL = window.SCOUT_GOOGLE_SSO_URL || '';
+const MICROSOFT_SSO_URL = window.SCOUT_MICROSOFT_SSO_URL || '';
+const IS_LOCAL_FLOW = (
+  window.location.protocol === 'file:' ||
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1'
+);
+
+const statusEl = document.getElementById('loginStatus');
+const providerStep = document.getElementById('providerStep');
+const accountStep = document.getElementById('accountStep');
+const linkStep = document.getElementById('linkStep');
+
+const orgEmail = document.getElementById('orgEmail');
+const fullName = document.getElementById('fullName');
+const orgName = document.getElementById('orgName');
+const accountEmail = document.getElementById('accountEmail');
+const role = document.getElementById('role');
+
+const googleBadge = document.getElementById('googleBadge');
+const msBadge = document.getElementById('msBadge');
+const emailBadge = document.getElementById('emailBadge');
+const guestBadge = document.getElementById('guestBadge');
+
+let selectedProvider = '';
+let linkedProviders = { google: false, microsoft: false, email: false, guest: false };
+let oauthAction = 'signin';
+
+function setStatus(msg) { statusEl.textContent = msg; }
+function showStep(step) {
+  providerStep.classList.toggle('hidden', step !== 'provider');
+  accountStep.classList.toggle('hidden', step !== 'account');
+  linkStep.classList.toggle('hidden', step !== 'link');
+}
+function validEmail(v) { return !!v && v.includes('@'); }
+function refreshBadges() {
+  googleBadge.textContent = linkedProviders.google ? 'Google: Linked' : 'Google: Not linked';
+  msBadge.textContent = linkedProviders.microsoft ? 'Teams: Linked' : 'Teams: Not linked';
+  emailBadge.textContent = linkedProviders.email ? 'Email: Linked' : 'Email: Not linked';
+  guestBadge.textContent = linkedProviders.guest ? 'Guest: Active' : 'Guest: Not active';
+  googleBadge.classList.toggle('on', linkedProviders.google);
+  msBadge.classList.toggle('on', linkedProviders.microsoft);
+  emailBadge.classList.toggle('on', linkedProviders.email);
+  guestBadge.classList.toggle('on', linkedProviders.guest);
+}
+function finishSocialLogin(provider, identityEmail, identityName) {
+  const safeEmail = (identityEmail || '').trim().toLowerCase();
+  const fallbackUser = provider === 'google' ? 'google_user' : 'microsoft_user';
+  const email = safeEmail || `${fallbackUser}@organization.local`;
+  const name = (identityName || '').trim() || (safeEmail ? safeEmail.split('@')[0] : fallbackUser);
+  const auth = {
+    provider,
+    email,
+    name,
+    org_name: 'Organization',
+    role: 'Member',
+    linked_providers: linkedProviders,
+    onboarding_complete: true,
+    signed_in_at: new Date().toISOString(),
+  };
+  localStorage.setItem('SCOUT_AUTH', JSON.stringify(auth));
+  window.location.href = NEXT;
+}
+function startOAuthPopup(url) {
+  const w = window.open(url, 'scout_oauth_popup', 'width=560,height=720');
+  if (!w) window.location.href = url;
+}
+function persistAndContinue() {
+  const email = (accountEmail.value || orgEmail.value || '').trim().toLowerCase();
+  const name = (fullName.value || '').trim();
+  const org = (orgName.value || '').trim();
+  const job = (role.value || '').trim();
+
+  if (!name || !org || !validEmail(email)) {
+    setStatus('Complete account details first (name, organization, and valid work email).');
+    showStep('account');
+    return;
+  }
+
+  if (!linkedProviders.google && !linkedProviders.microsoft && !linkedProviders.email && !linkedProviders.guest) {
+    setStatus('Link at least one organization identity before entering workspace.');
+    showStep('provider');
+    return;
+  }
+
+  const auth = {
+    provider: selectedProvider || 'email',
+    email,
+    name,
+    org_name: org,
+    role: job,
+    linked_providers: linkedProviders,
+    onboarding_complete: true,
+    signed_in_at: new Date().toISOString(),
+  };
+  localStorage.setItem('SCOUT_AUTH', JSON.stringify(auth));
+  window.location.href = NEXT;
+}
+
+function startSSO(provider) {
+  const email = (orgEmail.value || '').trim();
+  oauthAction = 'signin';
+
+  if (IS_LOCAL_FLOW && !GOOGLE_SSO_URL && !MICROSOFT_SSO_URL) {
+    selectedProvider = provider;
+    linkedProviders[provider] = true;
+    refreshBadges();
+    const fallbackEmail = provider === 'google' ? 'local.google@scout.local' : 'local.microsoft@scout.local';
+    const identityEmail = validEmail(email) ? email : fallbackEmail;
+    const identityName = provider === 'google' ? 'Google User' : 'Microsoft User';
+    setStatus(`Local mode: ${provider} identity linked.`);
+    finishSocialLogin(provider, identityEmail, identityName);
+    return;
+  }
+
+  if (provider === 'google') {
+    selectedProvider = 'google';
+    linkedProviders.google = true;
+    refreshBadges();
+    setStatus('Opening Google sign-in...');
+    if (GOOGLE_SSO_URL) {
+      const url = new URL(GOOGLE_SSO_URL);
+      if (validEmail(email)) url.searchParams.set('login_hint', email);
+      url.searchParams.set('redirect', `${window.location.origin}${window.location.pathname}`);
+      window.location.href = url.toString();
+    } else {
+      const start = new URL(`${API_BASE}/auth/google/start`);
+      start.searchParams.set('mode', 'signin');
+      startOAuthPopup(start.toString());
+    }
+    return;
+  } else {
+    selectedProvider = 'microsoft';
+    linkedProviders.microsoft = true;
+    refreshBadges();
+    setStatus('Opening Microsoft sign-in...');
+    if (MICROSOFT_SSO_URL) {
+      const url = new URL(MICROSOFT_SSO_URL);
+      if (validEmail(email)) url.searchParams.set('login_hint', email);
+      url.searchParams.set('redirect', `${window.location.origin}${window.location.pathname}`);
+      window.location.href = url.toString();
+    } else {
+      const start = new URL(`${API_BASE}/auth/microsoft/start`);
+      start.searchParams.set('mode', 'signin');
+      startOAuthPopup(start.toString());
+    }
+    return;
+  }
+}
+
+document.getElementById('googleBtn').addEventListener('click', () => startSSO('google'));
+document.getElementById('microsoftBtn').addEventListener('click', () => startSSO('microsoft'));
+document.getElementById('emailBtn').addEventListener('click', () => {
+  const email = (orgEmail.value || '').trim();
+  if (!validEmail(email)) {
+    setStatus('Enter a valid work email to continue.');
+    return;
+  }
+  selectedProvider = 'email';
+  linkedProviders.email = true;
+  accountEmail.value = email;
+  fullName.value = fullName.value || email.split('@')[0];
+  setStatus('Work email verified. Now create your SCOUT account.');
+  refreshBadges();
+  showStep('account');
+});
+document.getElementById('guestBtn').addEventListener('click', () => {
+  selectedProvider = 'guest';
+  linkedProviders = { google: false, microsoft: false, email: false, guest: true };
+  refreshBadges();
+  const auth = {
+    provider: 'guest',
+    email: '',
+    name: 'Guest User',
+    org_name: 'Guest Session',
+    role: 'Guest',
+    linked_providers: linkedProviders,
+    onboarding_complete: true,
+    signed_in_at: new Date().toISOString(),
+  };
+  localStorage.setItem('SCOUT_AUTH', JSON.stringify(auth));
+  window.location.href = NEXT;
+});
+
+document.getElementById('createAccountBtn').addEventListener('click', () => {
+  const email = (accountEmail.value || '').trim();
+  if (!fullName.value.trim() || !orgName.value.trim() || !validEmail(email)) {
+    setStatus('Fill full name, organization, and a valid work email.');
+    return;
+  }
+  setStatus('Account created. Optional: link Microsoft Teams, then finish.');
+  refreshBadges();
+  showStep('link');
+});
+
+document.getElementById('linkTeamsBtn').addEventListener('click', () => {
+  const email = (accountEmail.value || orgEmail.value || '').trim();
+  linkedProviders.microsoft = true;
+  refreshBadges();
+  oauthAction = 'link';
+  if (IS_LOCAL_FLOW && !MICROSOFT_SSO_URL) {
+    setStatus('Local mode: Microsoft Teams linked successfully.');
+    showStep('link');
+    oauthAction = 'signin';
+    return;
+  }
+  if (MICROSOFT_SSO_URL) {
+    const url = new URL(MICROSOFT_SSO_URL);
+    if (validEmail(email)) url.searchParams.set('login_hint', email);
+    url.searchParams.set('redirect', `${window.location.origin}${window.location.pathname}`);
+    window.open(url.toString(), '_blank');
+    setStatus('Microsoft Teams linking started in a new tab. Return here and click Finish.');
+    return;
+  }
+  const start = new URL(`${API_BASE}/auth/microsoft/start`);
+  start.searchParams.set('mode', 'link');
+  startOAuthPopup(start.toString());
+  setStatus('Microsoft Teams login opened. Complete it, then return here and click Finish.');
+});
+
+document.getElementById('finishBtn').addEventListener('click', persistAndContinue);
+document.getElementById('backBtn').addEventListener('click', () => showStep('account'));
+
+const existing = localStorage.getItem('SCOUT_AUTH');
+if (existing) {
+  try {
+    const parsed = JSON.parse(existing);
+    if (parsed && parsed.onboarding_complete && (parsed.email || parsed.provider === 'guest')) {
+      const who = parsed.email || 'Guest User';
+      setStatus(`Already signed in as ${who}. Redirecting...`);
+      setTimeout(() => { window.location.href = NEXT; }, 500);
+    }
+  } catch {}
+}
+
+window.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (!data || data.type !== 'SCOUT_OAUTH_RESULT') return;
+  if (!data.ok) {
+    setStatus(`OAuth error (${data.provider || 'provider'}): ${data.error || 'Unknown error'}`);
+    return;
+  }
+  const provider = data.provider;
+  const profile = data.profile || {};
+  const email = String(profile.email || '').trim().toLowerCase();
+  const name = String(profile.name || '').trim();
+  if (provider === 'google') linkedProviders.google = true;
+  if (provider === 'microsoft') linkedProviders.microsoft = true;
+  refreshBadges();
+
+  if (email && !accountEmail.value) accountEmail.value = email;
+  if (name && !fullName.value) fullName.value = name;
+
+  if (oauthAction === 'link') {
+    setStatus(`${provider === 'microsoft' ? 'Microsoft Teams' : 'Google'} account linked successfully.`);
+    showStep('link');
+    oauthAction = 'signin';
+    return;
+  }
+  finishSocialLogin(provider, email, name);
+});
+
+function initStarfield() {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  const stars = [];
+  const STAR_COUNT = 180;
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  function seed() {
+    stars.length = 0;
+    for (let i = 0; i < STAR_COUNT; i++) {
+      stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, z: Math.random(), s: Math.random() * 1.6 + 0.2 });
+    }
+  }
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const st of stars) {
+      st.z += 0.0025;
+      if (st.z > 1) { st.x = Math.random() * canvas.width; st.y = Math.random() * canvas.height; st.z = 0; }
+      const depth = st.z * 1.5 + 0.2;
+      const size = st.s * depth;
+      const alpha = Math.min(0.9, depth * 0.6);
+      ctx.fillStyle = `rgba(180,220,255,${alpha})`;
+      ctx.fillRect(st.x, st.y, size, size);
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('resize', () => { resize(); seed(); });
+  resize(); seed(); tick();
+}
+refreshBadges();
+showStep('provider');
+initStarfield();
+
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+let rx = mx, ry = my;
+document.addEventListener('mousemove', (e) => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = (mx - 5) + 'px';
+  cursor.style.top = (my - 5) + 'px';
+});
+function animateCursor() {
+  rx += (mx - rx) * 0.18;
+  ry += (my - ry) * 0.18;
+  ring.style.left = (rx - 17) + 'px';
+  ring.style.top = (ry - 17) + 'px';
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+document.querySelectorAll('a, button, input').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform = 'scale(2.2)';
+    ring.style.width = '52px'; ring.style.height = '52px';
+    ring.style.opacity = '0.55';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = 'scale(1)';
+    ring.style.width = '34px'; ring.style.height = '34px';
+    ring.style.opacity = '1';
+  });
+});
+</script>
+</body>
+</html>

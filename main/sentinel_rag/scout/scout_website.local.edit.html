@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCOUT · Stealth Intelligence System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* ─── TOKENS ───────────────────────────────────────────────────────────────── */
+:root {
+  --obs:       #0f172a;
+  --obs2:      #111c33;
+  --obs3:      #16223d;
+  --obs4:      #1e293b;
+  --em:        #38bdf8;
+  --em-dim:    rgba(56,189,248,0.16);
+  --em-glow:   rgba(56,189,248,0.34);
+  --vi:        #1e293b;
+  --vi-dim:    rgba(255,255,255,0.08);
+  --vi-glow:   rgba(148,163,184,0.2);
+  --amber:     #f59e0b;
+  --glass:     rgba(255,255,255,0.10);
+  --glass2:    rgba(255,255,255,0.16);
+  --border:    rgba(148,163,184,0.16);
+  --border2:   rgba(148,163,184,0.28);
+  --text:      #ffffff;
+  --text2:     #94a3b8;
+  --text3:     #94a3b8;
+  --mono:      'Space Mono', monospace;
+  --display:   'Syne', sans-serif;
+  --body:      'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--body);
+  background:
+    radial-gradient(circle at 22% 18%, rgba(56,189,248,0.16), transparent 42%),
+    radial-gradient(circle at 82% 8%, rgba(255,255,255,0.06), transparent 40%),
+    radial-gradient(circle at center, #15203a 0%, #0f172a 74%);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  cursor: none;
+}
+body.welcome-active {
+  overflow: hidden;
+}
+
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at center, rgba(21,32,58,0.82) 0%, rgba(15,23,42,0.96) 68%),
+    rgba(15,23,42,0.98);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 700ms ease, visibility 700ms ease;
+}
+.welcome-screen.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+.welcome-copy {
+  position: relative;
+  font-family: 'Manrope', 'SF Pro Display', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  font-size: clamp(2.9rem, 6.7vw, 5.9rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-transform: lowercase;
+  color: #e7edf5;
+  line-height: 0.96;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+.welcome-copy::before {
+  content: none;
+}
+.welcome-copy::after {
+  content: none;
+}
+.welcome-copy-text {
+  display: inline-block;
+  white-space: nowrap;
+  clip-path: inset(0 100% 0 0);
+  animation: welcomeWrite 2600ms cubic-bezier(.19,1,.22,1) 120ms forwards;
+}
+
+/* ─── CUSTOM CURSOR ─────────────────────────────────────────────────────────── */
+.cursor {
+  width: 10px; height: 10px;
+  background: var(--em);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  transition: transform 0.1s ease;
+  box-shadow: 0 0 12px var(--em-glow), 0 0 24px rgba(56,189,248,0.2);
+  mix-blend-mode: screen;
+}
+.cursor-ring {
+  width: 34px; height: 34px;
+  border: 1px solid rgba(56,189,248,0.4);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9998;
+  transition: transform 0.18s ease, width 0.2s, height 0.2s, opacity 0.2s;
+}
+body:hover .cursor { transform: scale(1); }
+a:hover ~ .cursor, button:hover ~ .cursor { transform: scale(2); }
+
+/* ─── NOISE TEXTURE ─────────────────────────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 1000;
+  opacity: 0.45;
+}
+
+/* ─── GRID BACKGROUND ─────────────────────────────────────────────────────── */
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148,163,184,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,0.05) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── NAV ──────────────────────────────────────────────────────────────────── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 60px;
+  height: 80px;
+  background: rgba(15,23,42,0.82);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.nav-brand {
+  display: inline-flex;
+  align-items: center;
+  color: #f8fafc;
+  text-decoration: none;
+  font-family: 'Montserrat', 'Inter', 'Roboto', sans-serif;
+  line-height: 1;
+}
+.nav-brand .dell-mark,
+.nav-brand .scout-mark {
+  display: inline-flex;
+  align-items: center;
+  color: #f8fafc;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nav-brand .dell-mark {
+  gap: 0.04rem;
+  padding-right: 6px;
+}
+.nav-brand .dell-logo {
+  display: none;
+}
+.nav-brand .brand-divider {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  color: rgba(248,250,252,0.5);
+  font-family: 'Montserrat', 'Inter', 'Roboto', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 300;
+  padding: 0 6px;
+}
+.nav-brand .scout-mark {
+  font-size: 1.45rem;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  padding-left: 6px;
+}
+.nav-brand .dell-letter {
+  display: inline-block;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.nav-brand .dell-e {
+  position: relative;
+  width: 1.28rem;
+  height: 1.3rem;
+  margin: 0 0.02rem 0 0.01rem;
+  transform: rotate(-40deg);
+  transform-origin: center;
+}
+.nav-brand .dell-e span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 0.17rem;
+  background: #f8fafc;
+  border-radius: 999px;
+}
+.nav-brand .dell-e span:nth-child(1) { top: 0.2rem; }
+.nav-brand .dell-e span:nth-child(2) { top: 0.56rem; }
+.nav-brand .dell-e span:nth-child(3) { top: 0.92rem; }
+.nav-brand .dell-letter.l {
+  margin-left: -0.01rem;
+}
+.corner-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148,163,184,0.18);
+  background: rgba(255,255,255,0.10);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 10px 28px rgba(2,6,23,0.18);
+}
+.corner-brand .scout-mark {
+  font-family: var(--display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  text-transform: uppercase;
+}
+.corner-brand .dell-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(56,189,248,0.34);
+  color: var(--em);
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+}
+.nav-dot { display: none; }
+.nav-links {
+  display: flex; align-items: center; gap: 45px;
+  list-style: none;
+}
+.nav-links a {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text2);
+  text-decoration: none;
+  letter-spacing: 1.9px;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--em); }
+.nav-cta {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 11px 22px;
+  background: var(--obs4);
+  border: 1px solid rgba(148,163,184,0.18);
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  letter-spacing: 1.25px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+}
+.nav-cta:hover {
+  background: #273449;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.24);
+}
+
+/* ─── ANIMATIONS ────────────────────────────────────────────────────────────── */
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 8px var(--em-glow); }
+  50%      { box-shadow: 0 0 18px var(--em-glow), 0 0 32px rgba(56,189,248,0.16); }
+}
+@keyframes radar-sweep {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes radar-ping {
+  0%   { transform: translate(-50%,-50%) scale(0.5); opacity:0.9; }
+  100% { transform: translate(-50%,-50%) scale(1);   opacity:0; }
+}
+@keyframes float-up {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+@keyframes scanline {
+  0%   { top: -2px; }
+  100% { top: 100%; }
+}
+@keyframes blink {
+  0%,100% { opacity:1; }
+  50%      { opacity:0; }
+}
+@keyframes slide-in-left {
+  from { opacity:0; transform:translateX(-30px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+@keyframes slide-in-right {
+  from { opacity:0; transform:translateX(30px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+@keyframes count-up {
+  from { opacity:0; }
+  to   { opacity:1; }
+}
+@keyframes welcomeWrite {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.06;
+    transform: translateY(12px) scale(0.992);
+  }
+  18% {
+    opacity: 0.38;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0.88;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ─── HERO ──────────────────────────────────────────────────────────────────── */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 100px 48px 80px;
+  overflow: hidden;
+}
+
+.hero-glow-em {
+  position: absolute;
+  width: 700px; height: 700px;
+  background: radial-gradient(circle, rgba(56,189,248,0.12) 0%, transparent 70%);
+  top: -100px; left: -200px;
+  pointer-events: none;
+}
+.hero-glow-vi {
+  position: absolute;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%);
+  bottom: -100px; right: -100px;
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 5;
+  max-width: 780px;
+}
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--em-dim);
+  border: 1px solid rgba(56,189,248,0.26);
+  border-radius: 5px;
+  padding: 5px 13px;
+  font-family: var(--mono);
+  font-size: 0.63rem;
+  color: var(--em);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+  animation: float-up 0.6s ease 0.1s both;
+}
+.hero-tag-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--em);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.hero-title {
+  font-family: var(--display);
+  font-size: clamp(2.4rem, 5.4vw, 4.8rem);
+  font-weight: 800;
+  letter-spacing: -1.6px;
+  line-height: 1.05;
+  margin-bottom: 28px;
+  animation: float-up 0.6s ease 0.2s both;
+  position: relative;
+  z-index: 8;
+  white-space: nowrap;
+}
+.hero-title .line1 { display: inline; color: var(--text); }
+.hero-title .line2 {
+  display: inline;
+  margin-left: 10px;
+  color: var(--em);
+}
+
+.hero-sub {
+  font-size: 1.05rem;
+  color: var(--text2);
+  line-height: 1.75;
+  max-width: 520px;
+  margin-bottom: 40px;
+  font-weight: 300;
+  animation: float-up 0.6s ease 0.35s both;
+}
+
+.hero-actions {
+  display: flex; align-items: center; gap: 16px;
+  animation: float-up 0.6s ease 0.45s both;
+}
+
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 13px 28px;
+  background: var(--obs4);
+  border: 1px solid rgba(148,163,184,0.16);
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: none;
+  transition: all 0.25s;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.24);
+}
+.btn-primary:hover {
+  transform: translateY(-3px);
+  background: #273449;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+}
+
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 24px;
+  background: var(--glass2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text2);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: none;
+  transition: all 0.2s;
+}
+.btn-ghost:hover {
+  border-color: rgba(255,255,255,0.22);
+  color: var(--text);
+}
+
+/* Radar in hero */
+.hero-radar {
+  position: absolute;
+  right: -12%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 380px; height: 380px;
+  animation: float-up 0.8s ease 0.5s both;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.28;
+}
+.radar-circle {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(56,189,248,0.12);
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+}
+.radar-sweep-arm {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: radar-sweep 4s linear infinite;
+  overflow: hidden;
+}
+.radar-sweep-arm::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 50%; height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(56,189,248,0.7));
+  transform-origin: left center;
+  box-shadow: 0 0 16px var(--em-glow);
+}
+.radar-cross {
+  position: absolute;
+  background: rgba(56,189,248,0.10);
+}
+.radar-cross.h { top:50%; left:0; right:0; height:1px; transform:translateY(-50%); }
+.radar-cross.v { left:50%; top:0; bottom:0; width:1px; transform:translateX(-50%); }
+.radar-ping {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(56,189,248,0.28);
+  top: 50%; left: 50%;
+  animation: radar-ping 4s ease-out infinite;
+}
+.radar-blip {
+  position: absolute;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--em);
+  box-shadow: 0 0 10px var(--em-glow), 0 0 20px rgba(56,189,248,0.16);
+}
+
+/* ─── STATS STRIP ───────────────────────────────────────────────────────────── */
+.stats-strip {
+  position: relative; z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.stat-cell {
+  background: var(--obs2);
+  padding: 32px 40px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+.stat-cell::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; height: 2px; top: -2px;
+  background: linear-gradient(90deg, transparent, var(--em), transparent);
+  opacity: 0;
+  animation: scanline 6s linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+.stat-cell:hover { background: var(--obs3); }
+.stat-num {
+  font-family: var(--mono);
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: var(--em);
+  line-height: 1;
+  text-shadow: 0 0 24px var(--em-glow);
+  margin-bottom: 6px;
+}
+.stat-num.vi { color: var(--em); text-shadow: 0 0 24px var(--em-glow); }
+.stat-label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+/* ─── SECTIONS ──────────────────────────────────────────────────────────────── */
+section {
+  position: relative; z-index: 2;
+  padding: 100px 48px;
+}
+
+.sec-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--em);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.sec-tag::before {
+  content: '';
+  width: 18px; height: 1px;
+  background: var(--em);
+}
+
+.sec-title {
+  font-family: var(--display);
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.05;
+  margin-bottom: 16px;
+}
+.sec-sub {
+  font-size: 0.95rem;
+  color: var(--text2);
+  line-height: 1.75;
+  max-width: 500px;
+  font-weight: 300;
+}
+
+/* ─── PIPELINE SECTION ──────────────────────────────────────────────────────── */
+#pipeline {
+  background: var(--obs2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.pipeline-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+  margin-top: 60px;
+}
+
+.pipeline-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pipe-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: all 0.25s;
+  cursor: default;
+  position: relative;
+}
+.pipe-step:hover {
+  background: var(--glass2);
+  border-color: var(--border2);
+}
+.pipe-step.active {
+  background: var(--em-dim);
+  border-color: rgba(56,189,248,0.22);
+}
+.pipe-step.active .pipe-num {
+  background: linear-gradient(135deg, var(--em), #1e293b);
+  box-shadow: 0 0 12px var(--em-glow);
+  color: #fff;
+}
+.pipe-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--glass2);
+  border: 1px solid var(--border2);
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text3);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+  transition: all 0.25s;
+}
+.pipe-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+  margin-top: 4px;
+  width: 20px;
+  text-align: center;
+}
+.pipe-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.pipe-desc {
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  color: var(--text3);
+}
+
+/* Pipeline visual right */
+.pipe-visual {
+  background: var(--obs3);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.pipe-visual::before {
+  content: '';
+  position: absolute; top:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--em), var(--vi), transparent);
+}
+.pv-header {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 20px;
+}
+.pv-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pv-node {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  position: relative;
+  animation: slide-in-right 0.4s ease both;
+}
+.pv-node::after {
+  content: '';
+  position: absolute;
+  left: 22px; bottom: -9px;
+  width: 1px; height: 9px;
+  background: var(--border2);
+}
+.pv-node:last-child::after { display: none; }
+.pv-node-icon {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: var(--em-dim);
+  border: 1px solid rgba(56,189,248,0.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.pv-node-name { font-size: 0.78rem; font-weight: 600; color: var(--text); }
+.pv-node-badge {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--em-dim);
+  border: 1px solid rgba(56,189,248,0.18);
+  color: var(--em);
+}
+.pv-node-badge.vi {
+  background: var(--vi-dim);
+  border-color: rgba(148,163,184,0.18);
+  color: var(--text2);
+}
+
+/* ─── FEATURES ──────────────────────────────────────────────────────────────── */
+#features {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 60px;
+}
+
+.feat-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px 24px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+}
+.feat-card::before {
+  content: '';
+  position: absolute; top:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--em), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.feat-card:hover {
+  border-color: rgba(56,189,248,0.22);
+  background: var(--em-dim);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.32);
+}
+.feat-card:hover::before { opacity: 1; }
+.feat-card:nth-child(3n+2):hover {
+  border-color: rgba(148,163,184,0.18);
+  background: var(--vi-dim);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+}
+.feat-card:nth-child(3n+2)::before {
+  background: linear-gradient(90deg, transparent, var(--vi), transparent);
+}
+
+.feat-icon-wrap {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  background: var(--em-dim);
+  border: 1px solid rgba(56,189,248,0.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  margin-bottom: 18px;
+}
+.feat-card:nth-child(3n+2) .feat-icon-wrap {
+  background: var(--vi-dim);
+  border-color: rgba(148,163,184,0.18);
+}
+.feat-title {
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+  letter-spacing: -0.3px;
+}
+.feat-desc {
+  font-size: 0.83rem;
+  color: var(--text2);
+  line-height: 1.7;
+  font-weight: 300;
+}
+.feat-mono {
+  font-family: var(--mono);
+  font-size: 0.63rem;
+  color: var(--em);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 14px;
+  display: block;
+}
+.feat-card:nth-child(3n+2) .feat-mono { color: var(--vi); }
+
+/* ─── HOW IT WORKS ──────────────────────────────────────────────────────────── */
+#how {
+  background: var(--obs2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.how-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-top: 60px;
+}
+.how-step {
+  background: var(--obs2);
+  padding: 36px 32px;
+  position: relative;
+  transition: background 0.3s;
+}
+.how-step:hover { background: var(--obs3); }
+.how-n {
+  font-family: var(--mono);
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--obs4);
+  line-height: 1;
+  margin-bottom: 20px;
+  user-select: none;
+}
+.how-icon { font-size: 1.8rem; margin-bottom: 14px; display: block; }
+.how-title {
+  font-family: var(--display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+  letter-spacing: -0.3px;
+}
+.how-desc {
+  font-size: 0.83rem;
+  color: var(--text2);
+  line-height: 1.72;
+  font-weight: 300;
+}
+
+/* ─── DEMO / TERMINAL ────────────────────────────────────────────────────────── */
+#demo {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: none;
+}
+
+.terminal-wrap {
+  background: #08090d;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-top: 60px;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+}
+.terminal-bar {
+  background: var(--obs3);
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.t-dot { width: 11px; height: 11px; border-radius: 50%; }
+.t-dot.red   { background: #ef4444; }
+.t-dot.amber { background: #f59e0b; }
+.t-dot.green { background: #38bdf8; }
+.terminal-title {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--text3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-left: 8px;
+}
+
+.terminal-body {
+  padding: 28px 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  min-height: 340px;
+}
+
+.chat-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.chat-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-height: 220px;
+  max-height: none;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+.chat-msg {
+  display: flex; gap: 10px;
+}
+.chat-msg.user { flex-direction: row-reverse; }
+.chat-avatar {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.chat-avatar.scout {
+  background: linear-gradient(135deg, var(--em), #1e293b);
+  box-shadow: 0 0 10px var(--em-glow);
+}
+.chat-avatar.user-av {
+  background: var(--glass2);
+  border: 1px solid var(--border2);
+}
+.chat-bubble {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  max-width: 85%;
+}
+.chat-bubble p + p,
+.chat-bubble p + ul,
+.chat-bubble p + ol,
+.chat-bubble ul + p,
+.chat-bubble ul + ul,
+.chat-bubble ol + p,
+.chat-bubble ol + ul,
+.chat-bubble ol + ol {
+  margin-top: 10px;
+}
+.chat-bubble p {
+  margin: 0;
+}
+.chat-bubble ul,
+.chat-bubble ol {
+  margin: 0;
+  padding-left: 18px;
+}
+.chat-bubble ol {
+  padding-left: 20px;
+}
+.chat-bubble li + li {
+  margin-top: 6px;
+}
+.chat-bubble strong {
+  color: var(--text);
+}
+.chat-bubble code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(148,163,184,0.16);
+  color: #e2e8f0;
+}
+.chat-bubble .answer-heading {
+  display: inline-block;
+  margin: 4px 0 6px;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--em);
+}
+.chat-bubble .source-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(56,189,248,0.18);
+  background: rgba(255,255,255,0.10);
+  color: var(--text2);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+}
+.chat-bubble.scout {
+  background: var(--glass2);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  border-radius: 3px 10px 10px 10px;
+}
+.chat-bubble.user {
+  background: var(--em-dim);
+  border: 1px solid rgba(56,189,248,0.18);
+  color: var(--text);
+  border-radius: 10px 3px 10px 10px;
+}
+.chat-chips {
+  display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px;
+}
+.chat-chip {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.chip-em { background: var(--em-dim); color: var(--em); border: 1px solid rgba(56,189,248,0.22); }
+.chip-vi { background: var(--vi-dim); color: var(--text2); border: 1px solid rgba(148,163,184,0.18); }
+.chip-off { background: var(--glass2); color: var(--text3); border: 1px solid var(--border); }
+
+.trace-side {
+  border-left: 1px solid var(--border);
+  padding-left: 32px;
+}
+.trace-header {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 16px;
+}
+.trace-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.trace-row:last-child { border-bottom: none; }
+.trace-n {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+}
+.trace-n.ok { background: linear-gradient(135deg, var(--em), #1e293b); }
+.trace-n.vi { background: linear-gradient(135deg, var(--vi), #334155); }
+.trace-title { font-size: 0.75rem; font-weight: 600; color: var(--text); margin-bottom: 1px; }
+.trace-detail { font-family: var(--mono); font-size: 0.62rem; color: var(--text3); }
+
+.chat-controls {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 10px;
+}
+.chat-upload {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.chat-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.chat-input,
+.chat-select,
+.chat-send {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--obs2);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 0.84rem;
+}
+.chat-input,
+.chat-select {
+  padding: 10px 12px;
+}
+.chat-input:focus,
+.chat-select:focus {
+  outline: none;
+  border-color: rgba(56,189,248,0.45);
+  box-shadow: 0 0 0 2px rgba(56,189,248,0.14);
+}
+.chat-send {
+  padding: 11px 12px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: var(--obs4);
+  border: 1px solid rgba(148,163,184,0.16);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.24);
+}
+.chat-send:disabled {
+  opacity: 0.7;
+}
+.ingest-status {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--text3);
+}
+.setup-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.setup-panel {
+  display: none;
+}
+.setup-panel.active {
+  display: grid;
+  gap: 10px;
+}
+.hidden {
+  display: none !important;
+}
+
+body.app-mode #hero,
+body.app-mode #pipeline,
+body.app-mode #features,
+body.app-mode #how,
+body.app-mode #access,
+body.app-mode #cta,
+body.app-mode .stats-strip,
+body.app-mode footer,
+body.app-mode nav {
+  display: none;
+}
+body.app-mode #demo {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  max-width: none;
+  margin: 0;
+  padding: 24px !important;
+  min-height: 100vh;
+  background: var(--obs);
+  overflow: auto;
+}
+body.app-mode #demo .terminal-wrap {
+  margin-top: 12px;
+}
+body.app-mode #demo .terminal-body {
+  min-height: calc(100vh - 230px);
+}
+#currentProjectBadge {
+  color: var(--em);
+}
+
+body.chat-page #workspaceSetup {
+  display: none !important;
+}
+body.chat-page #chatWorkspace {
+  display: block !important;
+}
+body.chat-page #demo {
+  padding: 16px !important;
+}
+body.chat-page #chatWorkspace .terminal-wrap {
+  height: calc(100vh - 140px);
+}
+body.chat-page #chatWorkspace .terminal-body {
+  height: 100%;
+  min-height: 0;
+}
+body.chat-page #chatWorkspace .trace-side {
+  overflow-y: auto;
+}
+body.chat-page #chatWorkspace .chat-controls {
+  margin-top: 0;
+}
+
+/* ─── ACCESS LEVELS ─────────────────────────────────────────────────────────── */
+#access {
+  background: var(--obs);
+}
+
+.access-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-top: 50px;
+}
+
+.access-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 18px;
+  text-align: center;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+.access-card::after {
+  content: '';
+  position: absolute; bottom:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, var(--em), var(--vi));
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+.access-card:hover { border-color: rgba(56,189,248,0.22); }
+.access-card:hover::after { transform: scaleX(1); }
+.acc-num {
+  font-family: var(--mono);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--em);
+  text-shadow: 0 0 16px var(--em-glow);
+  display: block;
+  margin-bottom: 8px;
+}
+.acc-label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 10px;
+  display: block;
+}
+.acc-desc { font-size: 0.76rem; color: var(--text2); line-height: 1.55; }
+
+/* ─── CTA ───────────────────────────────────────────────────────────────────── */
+#cta {
+  text-align: center;
+  padding: 120px 48px;
+  position: relative;
+  overflow: hidden;
+}
+#cta::before {
+  content: '';
+  position: absolute;
+  width: 800px; height: 800px;
+  background: radial-gradient(circle, rgba(56,189,248,0.08) 0%, transparent 65%);
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  pointer-events: none;
+}
+.cta-inner { position: relative; z-index: 2; }
+.cta-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--em);
+  border: 1px solid rgba(56,189,248,0.22);
+  background: var(--em-dim);
+  padding: 5px 14px;
+  border-radius: 5px;
+  margin-bottom: 28px;
+}
+.cta-title {
+  font-family: var(--display);
+  font-size: clamp(2.4rem, 5vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1.0;
+  margin-bottom: 20px;
+}
+.cta-sub {
+  font-size: 0.95rem;
+  color: var(--text2);
+  max-width: 420px;
+  margin: 0 auto 40px;
+  line-height: 1.75;
+  font-weight: 300;
+}
+.cta-actions {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* ─── FOOTER ─────────────────────────────────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 40px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative; z-index: 2;
+}
+.footer-brand {
+  font-family: var(--display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text2);
+}
+.footer-mono {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+/* ─── SCROLL REVEAL ─────────────────────────────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+
+/* ─── SCROLLBAR ─────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--em); }
+
+/* ─── RESPONSIVE ─────────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  nav { padding: 0 24px; }
+  .nav-links { display: none; }
+  .nav-right { gap: 8px; }
+  .corner-brand { padding: 7px 10px; }
+  .corner-brand .scout-mark { display: none; }
+  #hero { padding: 100px 24px 60px; }
+  .hero-radar { display: none; }
+  .hero-title { white-space: normal; }
+  .hero-title .line2 { margin-left: 0; }
+  section { padding: 70px 24px; }
+  .pipeline-grid, .features-grid { grid-template-columns: 1fr; gap: 30px; }
+  .how-grid { grid-template-columns: 1fr; }
+  .stats-strip { grid-template-columns: repeat(2, 1fr); }
+  .access-grid { grid-template-columns: repeat(2, 1fr); }
+  .terminal-body { grid-template-columns: 1fr; }
+  .chat-meta { grid-template-columns: 1fr; }
+  .setup-choice { grid-template-columns: 1fr; }
+  .trace-side { border-left: none; border-top: 1px solid var(--border); padding-left: 0; padding-top: 24px; }
+  footer { flex-direction: column; gap: 12px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<div class="welcome-screen" id="welcomeScreen" aria-hidden="true">
+  <div class="welcome-copy">
+    <span class="welcome-copy-text">welcome to scout</span>
+  </div>
+</div>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="grid-bg"></div>
+
+<!-- ─── NAV ──────────────────────────────────────────────────────────────────── -->
+<nav>
+  <a href="scout_website.local.edit.html" class="nav-brand" aria-label="Go to home screen">
+    <span class="dell-mark" aria-label="DELL">
+      <span class="dell-letter">D</span>
+      <span class="dell-e" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="dell-letter l">L</span>
+      <span class="dell-letter l">L</span>
+    </span>
+    <span class="brand-divider">|</span>
+    <span class="scout-mark">SCOUT</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#access">Access Levels</a></li>
+  </ul>
+  <div class="nav-right">
+    <a href="scout_login.local.edit.html?next=scout_workspace.local.edit.html" class="nav-cta" data-scout-launch>
+      <span>◈</span> Launch App
+    </a>
+  </div>
+</nav>
+
+<!-- ─── HERO ──────────────────────────────────────────────────────────────────── -->
+<section id="hero">
+  <div class="hero-glow-em"></div>
+  <div class="hero-glow-vi"></div>
+
+  <div class="hero-inner">
+    <div class="hero-tag">
+      <span class="hero-tag-dot"></span>
+      Stealth Intelligence System · v1.0
+    </div>
+    <h1 class="hero-title">
+      <span class="line1">Know Your</span>
+      <span class="line2">Documents.</span>
+    </h1>
+    <p class="hero-sub">
+      SCOUT is an agentic RAG system that intelligently retrieves, reasons, and responds across your knowledge base — with full pipeline observability, RBAC, and conflict detection.
+    </p>
+    <div class="hero-actions">
+      <a href="scout_login.local.edit.html?next=scout_workspace.local.edit.html" class="btn-primary" data-scout-launch>
+        ◈ &nbsp;Launch SCOUT
+      </a>
+      <a href="#how" class="btn-ghost">
+        See how it works →
+      </a>
+    </div>
+  </div>
+
+  <!-- Radar -->
+  <div class="hero-radar">
+    <div class="radar-circle" style="width:100%;height:100%"></div>
+    <div class="radar-circle" style="width:70%;height:70%"></div>
+    <div class="radar-circle" style="width:42%;height:42%"></div>
+    <div class="radar-circle" style="width:18%;height:18%"></div>
+    <div class="radar-cross h"></div>
+    <div class="radar-cross v"></div>
+    <div class="radar-sweep-arm"></div>
+    <div class="radar-ping" style="width:90%;height:90%;animation-delay:0s"></div>
+    <div class="radar-ping" style="width:60%;height:60%;animation-delay:1.3s"></div>
+    <div class="radar-ping" style="width:35%;height:35%;animation-delay:2.6s"></div>
+    <!-- Blips -->
+    <div class="radar-blip" style="top:28%;left:61%"></div>
+    <div class="radar-blip" style="top:64%;left:38%;animation-delay:0.8s"></div>
+    <div class="radar-blip" style="top:42%;left:24%;animation-delay:1.6s"></div>
+  </div>
+</section>
+
+<!-- ─── STATS ──────────────────────────────────────────────────────────────────── -->
+<div class="stats-strip">
+  <div class="stat-cell" style="--delay:0s">
+    <div class="stat-num" data-target="20">20</div>
+    <div class="stat-label">Top-K Semantic Candidates</div>
+  </div>
+  <div class="stat-cell" style="--delay:1s">
+    <div class="stat-num vi">9</div>
+    <div class="stat-label">Pipeline Stages</div>
+  </div>
+  <div class="stat-cell" style="--delay:2s">
+    <div class="stat-num">5</div>
+    <div class="stat-label">RBAC Access Levels</div>
+  </div>
+  <div class="stat-cell" style="--delay:3s">
+    <div class="stat-num vi">100<span style="font-size:1.2rem">%</span></div>
+    <div class="stat-label">Grounded Responses</div>
+  </div>
+</div>
+
+<!-- ─── PIPELINE ──────────────────────────────────────────────────────────────── -->
+<section id="pipeline">
+  <div style="max-width:1100px; margin:0 auto">
+    <div class="sec-tag">The Pipeline</div>
+    <h2 class="sec-title">Nine stages.<br>Zero black boxes.</h2>
+    <p class="sec-sub">Every query flows through a fully observable, multi-stage intelligence pipeline — from intent to grounded answer.</p>
+
+    <div class="pipeline-grid reveal">
+      <div class="pipeline-steps">
+        <div class="pipe-step active" data-step="0">
+          <div class="pipe-num">1</div>
+          <div class="pipe-icon">🎯</div>
+          <div>
+            <div class="pipe-name">Intent Classification</div>
+            <div class="pipe-desc">Support / Technical routing</div>
+          </div>
+        </div>
+        <div class="pipe-step" data-step="1">
+          <div class="pipe-num">2</div>
+          <div class="pipe-icon">🔍</div>
+          <div>
+            <div class="pipe-name">Vector Retrieval</div>
+            <div class="pipe-desc">FAISS top-20 semantic</div>
+          </div>
+        </div>
+        <div class="pipe-step" data-step="2">
+          <div class="pipe-num">3</div>
+          <div class="pipe-icon">🔒</div>
+          <div>
+            <div class="pipe-name">RBAC Filter</div>
+            <div class="pipe-desc">Access level gate</div>
+          </div>
+        </div>
+        <div class="pipe-step" data-step="3">
+          <div class="pipe-num">4</div>
+          <div class="pipe-icon">📅</div>
+          <div>
+            <div class="pipe-name">Temporal Filter</div>
+            <div class="pipe-desc">Date & milestone scope</div>
+          </div>
+        </div>
+        <div class="pipe-step" data-step="4">
+          <div class="pipe-num">5</div>
+          <div class="pipe-icon">⚡</div>
+          <div>
+            <div class="pipe-name">LLM Reranker</div>
+            <div class="pipe-desc">Relevance × Recency × Auth</div>
+          </div>
+        </div>
+        <div class="pipe-step" data-step="5">
+          <div class="pipe-num">6</div>
+          <div class="pipe-icon">⚠️</div>
+          <div>
+            <div class="pipe-name">Conflict Detection</div>
+            <div class="pipe-desc">Contradiction analysis</div>
+          </div>
+        </div>
+        <div class="pipe-step" data-step="6">
+          <div class="pipe-num">7</div>
+          <div class="pipe-icon">🔢</div>
+          <div>
+            <div class="pipe-name">Compute Sandbox</div>
+            <div class="pipe-desc">Safe numerical execution</div>
+          </div>
+        </div>
+        <div class="pipe-step" data-step="7">
+          <div class="pipe-num">8</div>
+          <div class="pipe-icon">📝</div>
+          <div>
+            <div class="pipe-name">Answer Agent</div>
+            <div class="pipe-desc">Grounded generation</div>
+          </div>
+        </div>
+        <div class="pipe-step" data-step="8">
+          <div class="pipe-num">9</div>
+          <div class="pipe-icon">📊</div>
+          <div>
+            <div class="pipe-name">Decision Trace</div>
+            <div class="pipe-desc">Full audit trail</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual -->
+      <div class="pipe-visual reveal reveal-delay-2">
+        <div class="pv-header">◈ Pipeline Execution · Live</div>
+        <div class="pv-flow" id="pvFlow"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FEATURES ──────────────────────────────────────────────────────────────── -->
+<section id="features">
+  <div class="sec-tag">Why SCOUT</div>
+  <h2 class="sec-title reveal">Built different.</h2>
+  <p class="sec-sub reveal reveal-delay-1">Not just retrieval. A full intelligence layer on top of your documents.</p>
+
+  <div class="features-grid">
+    <div class="feat-card reveal">
+      <div class="feat-icon-wrap">🛡️</div>
+      <div class="feat-title">Role-Based Access Control</div>
+      <div class="feat-desc">Five-tier RBAC ensures users only access documents they're authorized for. Configurable per query, per document.</div>
+      <span class="feat-mono">LVL 1 → LVL 5</span>
+    </div>
+    <div class="feat-card reveal reveal-delay-1">
+      <div class="feat-icon-wrap">⚡</div>
+      <div class="feat-title">LLM-Powered Reranking</div>
+      <div class="feat-desc">Goes beyond cosine similarity. Relevance, recency, and authority scores combine to surface the best chunks — not just the closest ones.</div>
+      <span class="feat-mono">50% · 30% · 20%</span>
+    </div>
+    <div class="feat-card reveal reveal-delay-2">
+      <div class="feat-icon-wrap">⚠️</div>
+      <div class="feat-title">Conflict Detection</div>
+      <div class="feat-desc">Automatically flags contradictory information across sources. Never get a confident answer based on disagreeing documents again.</div>
+      <span class="feat-mono">Contradiction Analysis</span>
+    </div>
+    <div class="feat-card reveal">
+      <div class="feat-icon-wrap">🔢</div>
+      <div class="feat-title">Compute Sandbox</div>
+      <div class="feat-desc">Numerical queries trigger automatic extraction and safe computation — sums, averages, costs, rates, all grounded in your documents.</div>
+      <span class="feat-mono">Safe Execution</span>
+    </div>
+    <div class="feat-card reveal reveal-delay-1">
+      <div class="feat-icon-wrap">📊</div>
+      <div class="feat-title">Full Decision Trace</div>
+      <div class="feat-desc">Every step of the pipeline is logged and displayed. See exactly how SCOUT arrived at each answer — complete audit trail.</div>
+      <span class="feat-mono">Full Observability</span>
+    </div>
+    <div class="feat-card reveal reveal-delay-2">
+      <div class="feat-icon-wrap">📅</div>
+      <div class="feat-title">Temporal Filtering</div>
+      <div class="feat-desc">Scope answers to specific date ranges or milestone tags. Get answers that reflect the state of your documents at any point in time.</div>
+      <span class="feat-mono">Date & Milestone Scope</span>
+    </div>
+  </div>
+</section>
+
+<!-- ─── HOW IT WORKS ──────────────────────────────────────────────────────────── -->
+<section id="how">
+  <div style="max-width:1100px; margin:0 auto">
+    <div class="sec-tag">How It Works</div>
+    <h2 class="sec-title reveal">Three steps to intelligence.</h2>
+    <p class="sec-sub reveal reveal-delay-1">Get from raw documents to grounded answers in minutes.</p>
+
+    <div class="how-grid reveal reveal-delay-2">
+      <div class="how-step">
+        <div class="how-n">01</div>
+        <span class="how-icon">⬆️</span>
+        <div class="how-title">Upload Your Documents</div>
+        <div class="how-desc">Drag in PDF, TXT, or Markdown files from the sidebar. Set authority scores and access levels per document. SCOUT chunks and embeds them into a FAISS vector index instantly.</div>
+      </div>
+      <div class="how-step">
+        <div class="how-n">02</div>
+        <span class="how-icon">💬</span>
+        <div class="how-title">Ask in Natural Language</div>
+        <div class="how-desc">Type any question in the chat interface. SCOUT classifies intent, retrieves relevant chunks, filters by RBAC and time, reranks with LLM, checks for conflicts, and synthesises a grounded answer.</div>
+      </div>
+      <div class="how-step">
+        <div class="how-n">03</div>
+        <span class="how-icon">📊</span>
+        <div class="how-title">Inspect the Trace</div>
+        <div class="how-desc">Every answer comes with full pipeline observability — source cards with scores, a decision trace log, conflict analysis, and a reasoning summary. Trust, but verify.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── DEMO TERMINAL ──────────────────────────────────────────────────────────── -->
+<section id="demo" style="padding:80px 48px">
+  <div id="workspaceSetup">
+    <div class="sec-tag">Workspace Setup</div>
+    <h2 class="sec-title">Choose a project and load files.</h2>
+    <p class="sec-sub">Start with an existing project or create a new one, then ingest docs and launch the full chatbot workspace.</p>
+
+    <div class="terminal-wrap" style="margin-top:32px">
+      <div class="terminal-bar">
+        <div class="t-dot red"></div>
+        <div class="t-dot amber"></div>
+        <div class="t-dot green"></div>
+        <span class="terminal-title">SCOUT · Project Workspace Setup</span>
+      </div>
+      <div style="padding:24px; display:grid; gap:12px">
+        <div class="setup-choice">
+          <button class="chat-send" id="chooseNewBtn">New Project</button>
+          <button class="chat-send" id="chooseExistingBtn">Existing Project</button>
+        </div>
+
+        <div id="newProjectPanel" class="setup-panel">
+          <div class="chat-meta">
+            <input class="chat-input" id="newProjectName" type="text" placeholder="New project name (e.g. alpha-research)" />
+            <button class="chat-send" id="createProjectBtn">Create New Project</button>
+          </div>
+        </div>
+
+        <div id="existingProjectPanel" class="setup-panel">
+          <div class="chat-meta">
+            <select class="chat-select" id="existingProjectSelect"></select>
+            <button class="chat-send" id="openProjectBtn">Open Existing Project</button>
+          </div>
+        </div>
+
+        <div class="chat-meta hidden" id="fileRow">
+          <input class="chat-input" id="docFiles" type="file" accept=".pdf,.txt,.md" multiple />
+          <button class="chat-send" id="ingestBtn">Add Files</button>
+        </div>
+        <div class="chat-meta hidden" id="accessRow">
+          <select class="chat-select" id="accessLevelSelect">
+            <option value="1">Access Level 1 · Public</option>
+            <option value="2" selected>Access Level 2 · Standard</option>
+            <option value="3">Access Level 3 · Professional</option>
+            <option value="4">Access Level 4 · Internal</option>
+            <option value="5">Access Level 5 · Admin</option>
+          </select>
+          <button class="chat-send" id="enterChatBtn" disabled>Enter Chat Workspace</button>
+        </div>
+        <div class="ingest-status" id="ingestStatus">Select a project first, then upload files.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="chatWorkspace" style="display:none">
+    <div class="sec-tag">Live Chat Workspace</div>
+    <h2 class="sec-title">SCOUT Chatbot</h2>
+    <div class="ingest-status" id="workspaceBanner">Project: <span id="currentProjectBadge">default</span> · <span id="apiStatusChip">API · CHECKING</span></div>
+
+    <div class="terminal-wrap" style="margin-top:20px">
+      <div class="terminal-bar">
+        <div class="t-dot red"></div>
+        <div class="t-dot amber"></div>
+        <div class="t-dot green"></div>
+        <span class="terminal-title">SCOUT · Chat Interface</span>
+      </div>
+      <div class="terminal-body">
+        <div class="chat-side">
+          <div class="chat-feed" id="chatFeed"></div>
+          <div class="chat-controls">
+            <input class="chat-input" id="chatInput" type="text" placeholder="Ask SCOUT anything about your project documents..." />
+            <div class="chat-meta">
+              <button class="chat-send" id="sendBtn">Send to SCOUT</button>
+              <button class="chat-send" id="backToSetupBtn">Back to Setup</button>
+            </div>
+          </div>
+        </div>
+        <div class="trace-side">
+          <div class="trace-header">◈ Decision Trace · Latest</div>
+          <div id="traceList">
+            <div class="trace-row">
+              <div class="trace-n ok">1</div>
+              <div>
+                <div class="trace-title">Waiting for first query</div>
+                <div class="trace-detail">Send a message to populate live decision trace.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── ACCESS ──────────────────────────────────────────────────────────────────── -->
+<section id="access" style="border-top:1px solid var(--border)">
+  <div style="max-width:1000px; margin:0 auto">
+    <div class="sec-tag">RBAC System</div>
+    <h2 class="sec-title reveal">Five tiers of access.</h2>
+    <p class="sec-sub reveal reveal-delay-1">Every document and query is gated by configurable role-based access control.</p>
+
+    <div class="access-grid reveal reveal-delay-2">
+      <div class="access-card">
+        <span class="acc-num">1</span>
+        <span class="acc-label">Public</span>
+        <div class="acc-desc">Open access. Visible to all users of the system.</div>
+      </div>
+      <div class="access-card">
+        <span class="acc-num">2</span>
+        <span class="acc-label">Standard</span>
+        <div class="acc-desc">Default user tier. Core knowledge base access.</div>
+      </div>
+      <div class="access-card">
+        <span class="acc-num">3</span>
+        <span class="acc-label">Professional</span>
+        <div class="acc-desc">Extended access to sensitive operational docs.</div>
+      </div>
+      <div class="access-card">
+        <span class="acc-num">4</span>
+        <span class="acc-label">Internal</span>
+        <div class="acc-desc">Restricted internal policies and security data.</div>
+      </div>
+      <div class="access-card">
+        <span class="acc-num">5</span>
+        <span class="acc-label">Administrator</span>
+        <div class="acc-desc">Full corpus access. All documents unrestricted.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CTA ──────────────────────────────────────────────────────────────────────── -->
+<section id="cta">
+  <div class="cta-inner">
+    <div class="cta-badge">Ready to deploy</div>
+    <h2 class="cta-title reveal">
+      Your documents.<br>
+      <span style="color:var(--em)">Fully interrogated.</span>
+    </h2>
+    <p class="cta-sub reveal reveal-delay-1">
+      Upload documents, set access levels, and start asking. SCOUT handles everything else.
+    </p>
+    <div class="cta-actions reveal reveal-delay-2">
+      <a href="scout_login.local.edit.html?next=scout_workspace.local.edit.html" class="btn-primary" style="font-size:0.82rem; padding:14px 32px" data-scout-launch>
+        ◈ &nbsp; Launch SCOUT App
+      </a>
+      <a href="#pipeline" class="btn-ghost">
+        View pipeline →
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ──────────────────────────────────────────────────────────────────── -->
+<footer>
+  <div class="footer-brand">SCOUT</div>
+  <div class="footer-mono">Stealth Intelligence System · v1.0</div>
+  <div class="footer-mono" id="footerTime"></div>
+</footer>
+
+<script>
+/* ─── CURSOR ──────────────────────────────────────────────────────────────────── */
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = (mx - 5) + 'px';
+  cursor.style.top  = (my - 5) + 'px';
+});
+function animRing() {
+  rx += (mx - rx - 17) * 0.12;
+  ry += (my - ry - 17) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top  = ry + 'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+document.querySelectorAll('a, button').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform = 'scale(2.2)';
+    ring.style.width  = '50px';
+    ring.style.height = '50px';
+    ring.style.opacity = '0.5';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = 'scale(1)';
+    ring.style.width  = '34px';
+    ring.style.height = '34px';
+    ring.style.opacity = '1';
+  });
+});
+
+/* ─── SCROLL REVEAL ──────────────────────────────────────────────────────────── */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); }
+  });
+}, { threshold: 0.12 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+/* ─── PIPELINE STEP ANIMATION ────────────────────────────────────────────────── */
+const steps = document.querySelectorAll('.pipe-step');
+const pvFlow = document.getElementById('pvFlow');
+
+const pipeData = [
+  { icon: '🎯', name: 'Intent Classification', badge: 'SUPPORT', col: 'ok' },
+  { icon: '🔍', name: 'Vector Retrieval',       badge: '20 chunks', col: 'ok' },
+  { icon: '🔒', name: 'RBAC Filter',            badge: '2 blocked', col: 'vi' },
+  { icon: '📅', name: 'Temporal Filter',        badge: 'PASS',      col: 'ok' },
+  { icon: '⚡', name: 'LLM Reranker',           badge: 'top-5',     col: 'ok' },
+  { icon: '⚠️', name: 'Conflict Detection',     badge: 'CLEAR',     col: 'ok' },
+  { icon: '🔢', name: 'Compute Sandbox',        badge: '$181,900',  col: 'vi' },
+  { icon: '📝', name: 'Answer Agent',           badge: 'COMPLETE',  col: 'ok' },
+  { icon: '📊', name: 'Decision Trace',         badge: '9 steps',   col: 'ok' },
+];
+
+let activeStep = 0;
+
+function buildFlow(idx) {
+  pvFlow.innerHTML = '';
+  for (let i = 0; i <= idx && i < pipeData.length; i++) {
+    const d = pipeData[i];
+    const el = document.createElement('div');
+    el.className = 'pv-node';
+    el.style.animationDelay = (i * 0.05) + 's';
+    el.innerHTML = `
+      <div class="pv-node-icon">${d.icon}</div>
+      <div class="pv-node-name">${d.name}</div>
+      <div class="pv-node-badge ${d.col === 'vi' ? 'vi' : ''}">${d.badge}</div>
+    `;
+    pvFlow.appendChild(el);
+  }
+}
+
+function advanceStep() {
+  steps.forEach(s => s.classList.remove('active'));
+  steps[activeStep].classList.add('active');
+  buildFlow(activeStep);
+  activeStep = (activeStep + 1) % steps.length;
+}
+
+buildFlow(0);
+setInterval(advanceStep, 1400);
+
+steps.forEach((s, i) => {
+  s.addEventListener('mouseenter', () => {
+    steps.forEach(x => x.classList.remove('active'));
+    s.classList.add('active');
+    buildFlow(i);
+  });
+});
+
+/* ─── LIVE CHATBOT INTEGRATION ─────────────────────────────────────────────── */
+const API_BASE_RAW = window.SCOUT_API_BASE || 'http://localhost:8008';
+const API_BASE = API_BASE_RAW.endsWith('/') ? API_BASE_RAW.slice(0, -1) : API_BASE_RAW;
+const SCOUT_TOKEN = window.SCOUT_AUTH_TOKEN || '';
+let SESSION_ID = localStorage.getItem('SCOUT_SESSION_ID') || '';
+const IS_EXPORT_ROOT = !window.location.pathname.includes('/sentinel_rag/scout/');
+const LAUNCH_HREF = IS_EXPORT_ROOT
+  ? 'scout_login.local.edit.html?next=scout_workspace.local.edit.html'
+  : 'scout_login.local.edit.html?next=scout_workspace.local.edit.html';
+document.querySelectorAll('[data-scout-launch]').forEach((el) => {
+  el.setAttribute('href', LAUNCH_HREF);
+});
+const workspaceSetup = document.getElementById('workspaceSetup');
+const chatWorkspace = document.getElementById('chatWorkspace');
+const launchTriggers = document.querySelectorAll('.launch-app');
+const chooseNewBtn = document.getElementById('chooseNewBtn');
+const chooseExistingBtn = document.getElementById('chooseExistingBtn');
+const newProjectPanel = document.getElementById('newProjectPanel');
+const existingProjectPanel = document.getElementById('existingProjectPanel');
+const fileRow = document.getElementById('fileRow');
+const accessRow = document.getElementById('accessRow');
+const newProjectName = document.getElementById('newProjectName');
+const existingProjectSelect = document.getElementById('existingProjectSelect');
+const createProjectBtn = document.getElementById('createProjectBtn');
+const openProjectBtn = document.getElementById('openProjectBtn');
+const enterChatBtn = document.getElementById('enterChatBtn');
+const backToSetupBtn = document.getElementById('backToSetupBtn');
+const chatFeed = document.getElementById('chatFeed');
+const traceList = document.getElementById('traceList');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const docFiles = document.getElementById('docFiles');
+const ingestBtn = document.getElementById('ingestBtn');
+const ingestStatus = document.getElementById('ingestStatus');
+const accessLevelSelect = document.getElementById('accessLevelSelect');
+const apiStatusChip = document.getElementById('apiStatusChip');
+const currentProjectBadge = document.getElementById('currentProjectBadge');
+let currentProject = null;
+let projectMode = null;
+
+function authHeaders(extra = {}) {
+  const headers = { ...extra };
+  if (SCOUT_TOKEN) {
+    headers['X-Scout-Token'] = SCOUT_TOKEN;
+  }
+  if (SESSION_ID) {
+    headers['X-Session-Id'] = SESSION_ID;
+  }
+  return headers;
+}
+
+async function apiFetch(path, options = {}) {
+  const opts = { ...options };
+  opts.headers = authHeaders(options.headers || {});
+  try {
+    const res = await fetch(`${API_BASE}${path}`, opts);
+    return res;
+  } catch (err) {
+    throw new Error(`Backend unreachable at ${API_BASE}. Start API with: python3 api_server.py`);
+  }
+}
+
+async function readJsonSafe(response) {
+  try {
+    return await response.json();
+  } catch {
+    return {};
+  }
+}
+
+function escapeHTML(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function renderInlineMarkdown(text) {
+  return escapeHTML(text)
+    .replace(/`([^`]+?)`/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[Source:\s*([^\]]+)\]/g, '<span class="source-tag">Source: $1</span>');
+}
+
+function renderAnswer(text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n');
+  const html = [];
+  let paragraphLines = [];
+  let listItems = [];
+  let listType = null;
+  const flushParagraph = () => {
+    if (!paragraphLines.length) return;
+    const content = renderInlineMarkdown(paragraphLines.join(' ').trim());
+    if (content) html.push(`<p>${content}</p>`);
+    paragraphLines = [];
+  };
+  const flushList = () => {
+    if (!listItems.length) return;
+    html.push(`<${listType}>${listItems.join('')}</${listType}>`);
+    listItems = [];
+    listType = null;
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    const markdownHeading = line.match(/^#{1,3}\s+(.+)$/);
+    if (markdownHeading) {
+      flushParagraph();
+      flushList();
+      html.push(`<div class="answer-heading">${renderInlineMarkdown(markdownHeading[1])}</div>`);
+      continue;
+    }
+
+    const strongHeading = line.match(/^\*\*(.+?)\*\*:?\s*$/);
+    if (strongHeading) {
+      flushParagraph();
+      flushList();
+      html.push(`<div class="answer-heading">${renderInlineMarkdown(strongHeading[1])}</div>`);
+      continue;
+    }
+
+    const bullet = line.match(/^[-*]\s+(.+)$/);
+    if (bullet) {
+      flushParagraph();
+      if (listType && listType !== 'ul') flushList();
+      listType = 'ul';
+      listItems.push(`<li>${renderInlineMarkdown(bullet[1])}</li>`);
+      continue;
+    }
+
+    const ordered = line.match(/^\d+\.\s+(.+)$/);
+    if (ordered) {
+      flushParagraph();
+      if (listType && listType !== 'ol') flushList();
+      listType = 'ol';
+      listItems.push(`<li>${renderInlineMarkdown(ordered[1])}</li>`);
+      continue;
+    }
+
+    flushList();
+    paragraphLines.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+  return html.join('');
+}
+
+function enterAppMode() {
+  document.body.classList.add('app-mode');
+  document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
+}
+
+function showSetup() {
+  workspaceSetup.style.display = 'block';
+  chatWorkspace.style.display = 'none';
+}
+
+function showChatWorkspace() {
+  workspaceSetup.style.display = 'none';
+  chatWorkspace.style.display = 'block';
+}
+
+function enterChatPage() {
+  document.body.classList.add('chat-page');
+}
+
+function exitChatPage() {
+  document.body.classList.remove('chat-page');
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function addMessage(role, content, chips = []) {
+  const row = document.createElement('div');
+  row.className = role === 'user' ? 'chat-msg user' : 'chat-msg';
+
+  const avatar = role === 'user'
+    ? '<div class="chat-avatar user-av">U</div>'
+    : '<div class="chat-avatar scout">⚡</div>';
+
+  const chipHTML = chips.length
+    ? `<div class="chat-chips">${chips.map(c => `<span class="chat-chip ${c.className}">${escapeHTML(c.label)}</span>`).join('')}</div>`
+    : '';
+
+  row.innerHTML = `
+    ${avatar}
+    <div class="chat-bubble ${role === 'user' ? 'user' : 'scout'}">
+      ${role === 'user' ? `<p>${escapeHTML(content)}</p>` : renderAnswer(content)}
+      ${chipHTML}
+    </div>
+  `;
+  chatFeed.appendChild(row);
+  chatFeed.scrollTop = chatFeed.scrollHeight;
+}
+
+function renderTraceRow(stepNum, title, detail, type = 'ok') {
+  return `
+    <div class="trace-row">
+      <div class="trace-n ${type}">${stepNum}</div>
+      <div>
+        <div class="trace-title">${escapeHTML(title)}</div>
+        <div class="trace-detail">${escapeHTML(detail)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function updateTrace(payload) {
+  const trace = payload.trace || {};
+  const intent = payload.intent || {};
+  const computation = payload.computation || {};
+  const conflict = payload.conflict || {};
+
+  const confidence = typeof intent.confidence === 'number'
+    ? `${Math.round(intent.confidence * 100)}% confidence`
+    : 'confidence unavailable';
+
+  const rows = [
+    renderTraceRow(1, 'Intent Classification', `${(intent.intent || 'unknown').toUpperCase()} · ${confidence}`),
+    renderTraceRow(2, 'Vector Retrieval', `${trace.total_retrieved || 0} candidates via FAISS`),
+    renderTraceRow(3, 'RBAC Enforcement', `${trace.rbac_filtered || 0} chunks blocked · LVL ${accessLevelSelect.value}`),
+    renderTraceRow(4, 'LLM Reranking', `${trace.reranked_selected || 0} chunks selected`, 'vi'),
+    renderTraceRow(5, 'Conflict Detection', conflict.has_conflict ? 'Potential contradiction detected' : 'No conflicts detected'),
+    renderTraceRow(6, 'Compute Sandbox', computation.triggered ? (computation.result || 'Computation triggered') : 'No computation triggered')
+  ];
+
+  traceList.innerHTML = rows.join('');
+}
+
+function setProjectStatus(message) {
+  ingestStatus.textContent = message;
+}
+
+function setProjectMode(mode) {
+  projectMode = mode;
+  newProjectPanel.classList.toggle('active', mode === 'new');
+  existingProjectPanel.classList.toggle('active', mode === 'existing');
+  setProjectStatus(mode === 'new'
+    ? 'Enter a new project name and click Create.'
+    : 'Choose an existing project and click Open.');
+}
+
+function unlockProjectActions() {
+  fileRow.classList.remove('hidden');
+  accessRow.classList.remove('hidden');
+}
+
+async function loadProjects() {
+  try {
+    const res = await apiFetch('/projects');
+    const data = await readJsonSafe(res);
+    if (!res.ok || !data.ok) throw new Error('Could not load projects');
+
+    existingProjectSelect.innerHTML = '';
+    (data.projects || []).forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      existingProjectSelect.appendChild(opt);
+    });
+    if (!existingProjectSelect.options.length) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'No existing projects yet';
+      existingProjectSelect.appendChild(opt);
+    }
+    if (data.current_project) {
+      currentProject = data.current_project;
+      currentProjectBadge.textContent = currentProject;
+    }
+  } catch (_) {
+    existingProjectSelect.innerHTML = '<option value="">API offline</option>';
+    setProjectStatus('API is offline. Start backend: python3 api_server.py');
+  }
+}
+
+async function selectProject(name, createIfMissing, options = {}) {
+  const { openOnSuccess = false } = options;
+  if (!name) {
+    setProjectStatus('Provide/select a project name first.');
+    return;
+  }
+  const res = await apiFetch('/projects/select', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, create_if_missing: createIfMissing })
+  });
+  const data = await readJsonSafe(res);
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Project select failed');
+
+  currentProject = data.current_project;
+  currentProjectBadge.textContent = currentProject;
+  enterChatBtn.disabled = false;
+  unlockProjectActions();
+  setProjectStatus(`Project "${currentProject}" ready. Upload docs or enter chat.`);
+  await loadProjects();
+  if (openOnSuccess || Number(data.doc_count || 0) > 0) {
+    enterChatPage();
+    showChatWorkspace();
+    if (!chatFeed.children.length) {
+      addMessage('scout', `Project "${currentProject}" is active. Ask anything about your documents.`);
+    }
+  }
+}
+
+async function checkHealth() {
+  try {
+    const res = await apiFetch('/health');
+    if (!res.ok) throw new Error('health check failed');
+    const json = await readJsonSafe(res);
+    apiStatusChip.textContent = 'API READY';
+    if (json.current_project) {
+      currentProject = json.current_project;
+      currentProjectBadge.textContent = currentProject;
+    }
+  } catch (_) {
+    apiStatusChip.textContent = 'API · OFFLINE';
+    setProjectStatus('API is offline. Start backend: python3 api_server.py');
+  }
+}
+
+async function sendChat() {
+  const query = chatInput.value.trim();
+  if (!query) return;
+
+  addMessage('user', query);
+  chatInput.value = '';
+  sendBtn.disabled = true;
+  sendBtn.textContent = 'Processing...';
+
+  try {
+    const res = await apiFetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query,
+        user_access_level: Number(accessLevelSelect.value),
+        load_demo_if_empty: true
+      })
+    });
+
+    const payload = await readJsonSafe(res);
+    if (!res.ok || !payload.ok) {
+      throw new Error(payload.error || 'Request failed');
+    }
+
+    const chips = [
+      { label: `INTENT · ${(payload.intent?.intent || 'unknown').toUpperCase()}`, className: payload.intent?.intent === 'technical' ? 'chip-vi' : 'chip-em' },
+      { label: payload.conflict?.has_conflict ? 'CONFLICT · YES' : 'CONFLICT · NONE', className: payload.conflict?.has_conflict ? 'chip-vi' : 'chip-off' },
+      { label: payload.computation?.triggered ? 'COMPUTE · ON' : 'COMPUTE · OFF', className: payload.computation?.triggered ? 'chip-em' : 'chip-off' }
+    ];
+
+    addMessage('scout', payload.answer || 'No answer returned.', chips);
+    updateTrace(payload);
+    checkHealth();
+  } catch (err) {
+    addMessage('scout', `Error: ${err.message}`, [{ label: 'REQUEST FAILED', className: 'chip-vi' }]);
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = 'Send to SCOUT';
+  }
+}
+
+async function ingestSelectedFiles() {
+  if (!currentProject) {
+    setProjectStatus('Select or create a project first.');
+    return;
+  }
+  const files = Array.from(docFiles.files || []);
+  if (!files.length) {
+    setProjectStatus('Select at least one file before ingesting.');
+    return;
+  }
+
+  ingestBtn.disabled = true;
+  ingestBtn.textContent = 'Ingesting...';
+  setProjectStatus(`Preparing ${files.length} file(s)...`);
+
+  try {
+    const payloadFiles = [];
+    for (const file of files) {
+      const content_base64 = await fileToBase64(file);
+      payloadFiles.push({ name: file.name, content_base64 });
+    }
+
+    const res = await apiFetch('/ingest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        files: payloadFiles,
+        authority_score: 0.85,
+        access_level: Number(accessLevelSelect.value)
+      })
+    });
+
+    const data = await readJsonSafe(res);
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'Ingestion failed');
+    }
+
+    setProjectStatus(`Indexed ${data.chunks_indexed} chunks from ${data.files.length} file(s).`);
+    addMessage('scout', `Ingestion complete. Indexed ${data.chunks_indexed} chunks from ${data.files.length} file(s).`);
+    enterChatBtn.disabled = false;
+    checkHealth();
+  } catch (err) {
+    setProjectStatus(`Ingestion error: ${err.message}`);
+  } finally {
+    ingestBtn.disabled = false;
+    ingestBtn.textContent = 'Ingest Docs';
+  }
+}
+
+async function initSession() {
+  try {
+    const res = await apiFetch('/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: SESSION_ID || undefined })
+    });
+    const data = await readJsonSafe(res);
+    if (res.ok && data.ok && data.session_id) {
+      SESSION_ID = data.session_id;
+      localStorage.setItem('SCOUT_SESSION_ID', SESSION_ID);
+    }
+  } catch (_) {
+    // health checker will show API offline
+  }
+}
+
+launchTriggers.forEach(el => {
+  el.addEventListener('click', e => {
+    e.preventDefault();
+    exitChatPage();
+    showSetup();
+    enterAppMode();
+  });
+});
+
+chooseNewBtn.addEventListener('click', () => setProjectMode('new'));
+chooseExistingBtn.addEventListener('click', () => setProjectMode('existing'));
+
+createProjectBtn.addEventListener('click', async () => {
+  if (projectMode !== 'new') {
+    setProjectMode('new');
+    return;
+  }
+  try {
+    await selectProject(newProjectName.value.trim(), true);
+  } catch (err) {
+    setProjectStatus(`Project error: ${err.message}`);
+  }
+});
+
+openProjectBtn.addEventListener('click', async () => {
+  if (projectMode !== 'existing') {
+    setProjectMode('existing');
+    return;
+  }
+  openProjectBtn.disabled = true;
+  try {
+    await selectProject(existingProjectSelect.value, false, { openOnSuccess: true });
+  } catch (err) {
+    setProjectStatus(`Project error: ${err.message}`);
+  } finally {
+    openProjectBtn.disabled = false;
+  }
+});
+
+enterChatBtn.addEventListener('click', () => {
+  if (!currentProject) {
+    setProjectStatus('Select a project first.');
+    return;
+  }
+  enterChatPage();
+  showChatWorkspace();
+  if (!chatFeed.children.length) {
+    addMessage('scout', `Project "${currentProject}" is active. Ask anything about your documents.`);
+  }
+});
+
+backToSetupBtn.addEventListener('click', () => {
+  exitChatPage();
+  showSetup();
+});
+
+sendBtn.addEventListener('click', sendChat);
+ingestBtn.addEventListener('click', ingestSelectedFiles);
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendChat();
+});
+showSetup();
+setProjectMode('new');
+initSession().then(() => {
+  loadProjects();
+  checkHealth();
+});
+
+/* ─── FOOTER CLOCK ───────────────────────────────────────────────────────────── */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('footerTime').textContent =
+    now.toISOString().replace('T',' ').slice(0,19) + ' UTC';
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+document.body.classList.add('welcome-active');
+const welcomeScreen = document.getElementById('welcomeScreen');
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    if (welcomeScreen) welcomeScreen.classList.add('is-hidden');
+    document.body.classList.remove('welcome-active');
+  }, 3800);
+});
+</script>
+</body>
+</html>
